@@ -1,0 +1,32 @@
+name: Publish Beyond Islands
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Unpack and verify static files
+        run: |
+          unzip -q site.zip -d public
+          cd public
+          for p in index explore assessment resources information about resources-detail information-detail; do test -s "$p.html" || exit 1; done
+          gzip -dc data/mock/resources.json.gz | cmp - data/mock/resources.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v5
